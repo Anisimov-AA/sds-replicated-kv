@@ -72,6 +72,17 @@ final class TestCluster implements AutoCloseable {
         return c;
     }
 
+    /** A leader whose only follower is a port where nothing listens. */
+    static TestCluster leaderWithDeadFollower() {
+        TestCluster c = new TestCluster();
+        c.start(Map.of(
+                "kv.role", "leader",
+                "kv.follower-urls", "http://localhost:" + freePort(),
+                "kv.write-quorum", "2",
+                "kv.read-quorum", "2"));
+        return c;
+    }
+
     private String start(Map<String, String> props) {
         Map<String, String> all = new HashMap<>(props);
         all.putIfAbsent("server.port", "0");
