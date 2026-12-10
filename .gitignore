@@ -1,0 +1,19 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.log
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+# OS
+.DS_Store
+Thumbs.db
