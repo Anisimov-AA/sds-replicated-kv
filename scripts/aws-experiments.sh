@@ -18,7 +18,7 @@ LEADER=$(tf leader_url)
 NODES=$(tf node_urls)
 ALB=$(tf alb_url)
 BUCKET=$(tf results_bucket)
-aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null || aws s3 mb "s3://$BUCKET" --region "$REGION"
+aws s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1 || aws s3 mb "s3://$BUCKET" --region "$REGION"
 
 # run a shell command on instances through SSM and wait until it finishes
 # (JSON parameters: the comma-separated node list must stay one command; cmd has no double quotes)
