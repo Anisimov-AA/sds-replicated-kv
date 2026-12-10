@@ -11,7 +11,7 @@ Every write sleeps 200 ms per node and every read 50 ms, so the window in which 
 wide enough to measure. A load tester sends a read/write mix on keys that are close in time and
 counts stale reads.
 
-**Team:** _names here_
+**Author:** Aleksei Anisimov
 
 ## Structure
 
