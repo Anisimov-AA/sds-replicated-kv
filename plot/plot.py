@@ -7,7 +7,9 @@ each with one panel per write ratio:
   <config>-reads.png     distribution of read latency  (log y, so the long tail is visible)
   <config>-writes.png    distribution of write latency
   <config>-intervals.png distribution of the time between a read and a write of the same key
-and writes summary.md with latency percentiles and stale-read counts for all 16 runs.
+and writes summary.md with latency percentiles and stale-read counts for all 16 runs
+(stale = the assignment check, strict = write finished before the read, plus reads that
+overlapped a write of the same key and got the old value).
 """
 import csv
 import glob
@@ -87,6 +89,28 @@ def ok(r):
     return r["status"] in ("200", "201", "404")
 
 
+def in_window_reads(reads, writes):
+    """Reads that ran at the same time as a write of the same key and still got an older version.
+
+    Counted after the run from the CSV, because during the run the client cannot know the
+    version a write still in flight will get. With W=N (W=5, leaderless) this is the only
+    place the inconsistency window shows: the client gets 201 only after every node has it.
+    """
+    by_key = defaultdict(list)
+    for w in writes:
+        if w["status"] == "201":
+            start = int(w["start_ms"])
+            by_key[w["key"]].append((start, start + int(w["latency_ms"]), int(w["version"])))
+    count = 0
+    for r in reads:
+        r_start = int(r["start_ms"])
+        r_end = r_start + int(r["latency_ms"])
+        version = int(r["version"])
+        if any(ws < r_end and we > r_start and wv > version for ws, we, wv in by_key[r["key"]]):
+            count += 1
+    return count
+
+
 def summary_row(config, ratio, rows):
     reads = [r for r in rows if r["type"] == "READ" and ok(r)]
     writes = [r for r in rows if r["type"] == "WRITE" and ok(r)]
@@ -94,12 +118,13 @@ def summary_row(config, ratio, rows):
     wl = [int(r["latency_ms"]) for r in writes]
     stale = sum(r["stale"] == "1" for r in reads)
     strict = sum(r["stale_strict"] == "1" for r in reads)
+    window = in_window_reads(reads, writes)
     errors = sum(not ok(r) for r in rows)
     span = (max(int(r["start_ms"]) + int(r["latency_ms"]) for r in rows) - min(int(r["start_ms"]) for r in rows)) / 1000
     share = lambda n: f"{n} ({100 * n / len(reads):.1f}%)" if reads else "0"
     return (f"| {TITLES.get(config, config)} | {ratio}/{100 - ratio} | {len(rows) / span:.0f} | "
             f"{pct(rl, 50)} / {pct(rl, 99)} | {pct(wl, 50)} / {pct(wl, 99)} | "
-            f"{share(stale)} | {share(strict)} | {errors} |")
+            f"{share(stale)} | {share(strict)} | {share(window)} | {errors} |")
 
 
 def main():
@@ -108,8 +133,9 @@ def main():
     if not runs:
         sys.exit(f"no <config>-w<NN>.csv files in {RESULTS}")
     lines = [
-        "| config | writes/reads % | req/s | read p50 / p99 ms | write p50 / p99 ms | stale reads | strict stale | errors |",
-        "|---|---|---|---|---|---|---|---|",
+        "| config | writes/reads % | req/s | read p50 / p99 ms | write p50 / p99 ms "
+        "| stale reads | strict stale | old value during a write | errors |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for config in [c for c in CONFIGS if c in runs] + [c for c in runs if c not in CONFIGS]:
         by_ratio = runs[config]
