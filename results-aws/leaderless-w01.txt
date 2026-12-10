@@ -1,0 +1,7 @@
+write ratio 1%, 3000 requests, 16 threads, 10 keys per 2000 ms window
+wall time   13.1 s, throughput 228.5 req/s, errors 0
+reads       n=2970 mean=55.5 ms p50=54 ms p99=69 ms max=210 ms
+writes      n=30 mean=1100.3 ms p50=1031 ms p99=1570 ms max=1570 ms
+stale reads 0 of 2970 (0.00%) - older than the newest write acked by the end of the read
+  strict    0 (0.00%) - older than a write acked before the read was sent
+csv         /results/leaderless-w01.csv

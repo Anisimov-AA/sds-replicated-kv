@@ -1,0 +1,7 @@
+write ratio 50%, 3000 requests, 16 threads, 10 keys per 2000 ms window
+wall time   103.0 s, throughput 29.1 req/s, errors 0
+reads       n=1472 mean=52.9 ms p50=52 ms p99=70 ms max=194 ms
+writes      n=1528 mean=1019.3 ms p50=1013 ms p99=1287 ms max=1557 ms
+stale reads 0 of 1472 (0.00%) - older than the newest write acked by the end of the read
+  strict    0 (0.00%) - older than a write acked before the read was sent
+csv         /results/leader-w5r1-w50.csv

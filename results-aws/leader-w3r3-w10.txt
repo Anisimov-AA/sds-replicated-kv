@@ -1,0 +1,7 @@
+write ratio 10%, 3000 requests, 16 threads, 10 keys per 2000 ms window
+wall time   23.6 s, throughput 126.9 req/s, errors 0
+reads       n=2727 mean=73.7 ms p50=52 ms p99=162 ms max=298 ms
+writes      n=273 mean=611.7 ms p50=609 ms p99=737 ms max=753 ms
+stale reads 214 of 2727 (7.85%) - older than the newest write acked by the end of the read
+  strict    180 (6.60%) - older than a write acked before the read was sent
+csv         /results/leader-w3r3-w10.csv
