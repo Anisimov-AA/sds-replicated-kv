@@ -12,7 +12,8 @@ set -eu
 MODE="$1"; W="$2"; R="$3"
 INDEX=${node_index}
 URLS=(${node_urls})
-OTHERS=$(for i in "$${!URLS[@]}"; do [ "$i" != "$INDEX" ] && echo -n "$${URLS[$i]},"; done)
+# if/then, not "[ ] && echo": on the last node the loop would end with a false test and set -e stops the script
+OTHERS=$(for i in "$${!URLS[@]}"; do if [ "$i" != "$INDEX" ]; then echo -n "$${URLS[$i]},"; fi; done)
 OTHERS="$${OTHERS%,}"
 
 if [ "$MODE" = leaderless ]; then
