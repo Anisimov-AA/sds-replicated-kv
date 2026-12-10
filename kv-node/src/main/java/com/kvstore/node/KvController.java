@@ -50,6 +50,19 @@ public class KvController {
     /** read: 200 with value and version, or 404 if the key was never written. */
     @GetMapping
     public ResponseEntity<GetResponse> get(@RequestParam String key) {
+        return readLocal(key);
+    }
+
+    /**
+     * Test-only door: the value on THIS node, never asks other nodes.
+     * Lets tests see a follower that has not got the write yet.
+     */
+    @GetMapping("/local_read")
+    public ResponseEntity<GetResponse> localRead(@RequestParam String key) {
+        return readLocal(key);
+    }
+
+    private ResponseEntity<GetResponse> readLocal(String key) {
         delay.onRead();
         return store.get(key)
                 .map(v -> ResponseEntity.ok(new GetResponse(key, v.value(), v.version())))
