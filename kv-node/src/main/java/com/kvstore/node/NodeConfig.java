@@ -42,10 +42,15 @@ public class NodeConfig {
 
     /** N: this node plus the nodes it replicates to. */
     public int clusterSize() {
-        return 1 + switch (role) {
-            case LEADER -> followerUrls.size();
-            case LEADERLESS -> peerUrls.size();
-            case FOLLOWER -> 0;
+        return 1 + replicaUrls().size();
+    }
+
+    /** Nodes that get a copy of every write this node coordinates. */
+    public List<String> replicaUrls() {
+        return switch (role) {
+            case LEADER -> followerUrls;
+            case LEADERLESS -> peerUrls;
+            case FOLLOWER -> List.of();
         };
     }
 

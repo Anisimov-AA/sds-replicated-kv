@@ -43,10 +43,11 @@ public class KvService {
     }
 
     /**
-     * Client write on the leader:
+     * Client write on the leader, or on any leaderless node (it becomes the write coordinator):
      * 1. store it here under the next version (200 ms) - that is 1 node of W,
-     * 2. send it to followers one by one (200 ms each) until W nodes have it,
-     * 3. answer the client, the remaining followers get it in the background.
+     * 2. send it to the other nodes one by one (200 ms each) until W nodes have it,
+     * 3. answer the client, the remaining nodes get it in the background.
+     * Leaderless runs with W = N, so step 3 has nothing left to do there.
      */
     public VersionedValue write(String key, String value) {
         if (config.role() == Role.FOLLOWER) {
@@ -55,7 +56,7 @@ public class KvService {
         delay.onWrite();
         VersionedValue saved = store.writeNextVersion(key, value);
 
-        List<String> others = config.followerUrls();
+        List<String> others = config.replicaUrls();
         int syncCount = config.writeQuorum() - 1;
         for (String url : others.subList(0, syncCount)) {
             replicas.replicate(url, key, value, saved.version());
@@ -67,7 +68,7 @@ public class KvService {
         return saved;
     }
 
-    /** Write coming from the leader: just store it (200 ms), the version is already decided. */
+    /** Write coming from the leader / coordinator: just store it (200 ms), the version is already decided. */
     public void applyReplica(String key, String value, int version) {
         delay.onWrite();
         store.applyIfNewer(key, value, version);
