@@ -1,5 +1,7 @@
 package com.kvstore.node;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -71,9 +73,33 @@ public class KvService {
         store.applyIfNewer(key, value, version);
     }
 
-    /** Client read: the value on this node. */
+    /**
+     * Client read.
+     * Follower, leaderless node, or leader with R=1: the value on this node (50 ms).
+     * Leader with R&gt;1: its own value plus R-1 random followers, asked one by one
+     * (50 ms each); the highest version wins.
+     */
     public Optional<VersionedValue> read(String key) {
-        return readLocal(key);
+        Optional<VersionedValue> newest = readLocal(key);
+        if (config.role() != Role.LEADER || config.readQuorum() == 1) {
+            return newest;
+        }
+        List<String> followers = new ArrayList<>(config.followerUrls());
+        Collections.shuffle(followers);
+        for (String url : followers.subList(0, config.readQuorum() - 1)) {
+            newest = newer(newest, replicas.localRead(url, key));
+        }
+        return newest;
+    }
+
+    private static Optional<VersionedValue> newer(Optional<VersionedValue> a, Optional<VersionedValue> b) {
+        if (a.isEmpty()) {
+            return b;
+        }
+        if (b.isEmpty()) {
+            return a;
+        }
+        return b.get().version() > a.get().version() ? b : a;
     }
 
     public Optional<VersionedValue> readLocal(String key) {
