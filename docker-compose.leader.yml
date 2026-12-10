@@ -1,0 +1,35 @@
+# Leader-Follower database on one machine: 1 leader + 4 followers (N = 5).
+#   W=5 R=1 docker compose -f docker-compose.leader.yml up --build
+#   W=1 R=5 ...    W=3 R=3 ...
+# Writes go to the leader (localhost:8080), reads to any node (8080-8084).
+x-node: &node
+  build: ./kv-node
+  image: kv-node
+
+services:
+  leader:
+    <<: *node
+    environment:
+      ROLE: leader
+      FOLLOWER_URLS: http://follower1:8080,http://follower2:8080,http://follower3:8080,http://follower4:8080
+      WRITE_QUORUM_SIZE: ${W:-5}
+      READ_QUORUM_SIZE: ${R:-1}
+    ports: ["8080:8080"]
+    depends_on: [follower1, follower2, follower3, follower4]
+
+  follower1:
+    <<: *node
+    environment: { ROLE: follower }
+    ports: ["8081:8080"]
+  follower2:
+    <<: *node
+    environment: { ROLE: follower }
+    ports: ["8082:8080"]
+  follower3:
+    <<: *node
+    environment: { ROLE: follower }
+    ports: ["8083:8080"]
+  follower4:
+    <<: *node
+    environment: { ROLE: follower }
+    ports: ["8084:8080"]
