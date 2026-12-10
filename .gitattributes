@@ -1,0 +1,4 @@
+# shell scripts run on Linux (EC2, docker): always LF
+*.sh    text eol=lf
+*.tftpl text eol=lf
+mvnw    text eol=lf
