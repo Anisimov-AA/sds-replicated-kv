@@ -1,0 +1,26 @@
+#!/bin/bash
+# Boot script of the load tester: install Docker and a script that runs the 4 write ratios.
+#   /opt/kv/run-ratios.sh <config-name> <write-url> <read-urls> [requests]
+# CSVs and summaries go to s3://${bucket}/results/
+set -eux
+dnf install -y docker
+systemctl enable --now docker
+
+mkdir -p /opt/kv/results
+cat > /opt/kv/run-ratios.sh <<'SCRIPT'
+#!/bin/bash
+set -eu
+NAME="$1"; WRITE_URL="$2"; READ_URLS="$3"; REQUESTS="$${4:-3000}"
+
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+docker pull ${image}
+
+for ratio in 0.01 0.1 0.5 0.9; do
+  pct=$(awk "BEGIN { printf \"%02d\", $ratio * 100 }")
+  docker run --rm -v /opt/kv/results:/results ${image} \
+    --write-url "$WRITE_URL" --read-urls "$READ_URLS" --write-ratio "$ratio" \
+    --requests "$REQUESTS" --out "/results/$NAME-w$pct.csv" | tee "/opt/kv/results/$NAME-w$pct.txt"
+done
+aws s3 cp /opt/kv/results "s3://${bucket}/results/" --recursive --exclude "*" --include "$NAME-*"
+SCRIPT
+chmod +x /opt/kv/run-ratios.sh

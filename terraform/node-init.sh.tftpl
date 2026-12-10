@@ -1,0 +1,34 @@
+#!/bin/bash
+# Boot script of a database node: install Docker, then start the kv-node container.
+# /opt/kv/start-node.sh <leader-follower|leaderless> <W> <R> restarts it with another config.
+set -eux
+dnf install -y docker
+systemctl enable --now docker
+
+mkdir -p /opt/kv
+cat > /opt/kv/start-node.sh <<'SCRIPT'
+#!/bin/bash
+set -eu
+MODE="$1"; W="$2"; R="$3"
+INDEX=${node_index}
+URLS=(${node_urls})
+OTHERS=$(for i in "$${!URLS[@]}"; do [ "$i" != "$INDEX" ] && echo -n "$${URLS[$i]},"; done)
+OTHERS="$${OTHERS%,}"
+
+if [ "$MODE" = leaderless ]; then
+  ENV=(-e ROLE=leaderless -e PEER_URLS="$OTHERS" -e WRITE_QUORUM_SIZE=5 -e READ_QUORUM_SIZE=1)
+elif [ "$INDEX" = 0 ]; then
+  ENV=(-e ROLE=leader -e FOLLOWER_URLS="$OTHERS" -e WRITE_QUORUM_SIZE="$W" -e READ_QUORUM_SIZE="$R")
+else
+  ENV=(-e ROLE=follower)
+fi
+
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+docker pull ${image}
+docker rm -f kv 2>/dev/null || true
+docker run -d --name kv --restart always -p 8080:8080 -e JAVA_OPTS="-Xmx600m" "$${ENV[@]}" ${image}
+SCRIPT
+chmod +x /opt/kv/start-node.sh
+
+# the image may not be pushed yet on first boot: keep trying
+until /opt/kv/start-node.sh ${db_mode} ${w} ${r}; do sleep 15; done
