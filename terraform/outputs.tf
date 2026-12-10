@@ -22,7 +22,7 @@ output "tester_id" {
 }
 
 output "results_bucket" {
-  value = aws_s3_bucket.results.bucket
+  value = local.results_bucket
 }
 
 output "registry" {

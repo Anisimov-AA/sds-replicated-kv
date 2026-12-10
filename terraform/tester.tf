@@ -10,7 +10,7 @@ resource "aws_instance" "tester" {
     region   = var.aws_region
     registry = local.registry
     image    = "${aws_ecr_repository.app["load-tester"].repository_url}:latest"
-    bucket   = aws_s3_bucket.results.bucket
+    bucket   = local.results_bucket
   })
 
   tags = {

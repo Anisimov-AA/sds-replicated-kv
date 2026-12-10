@@ -6,8 +6,9 @@ resource "aws_ecr_repository" "app" {
   force_delete         = true # allow terraform destroy with images inside
 }
 
-# The load tester uploads its CSVs here, scripts/aws-experiments.sh downloads them.
-resource "aws_s3_bucket" "results" {
-  bucket_prefix = "${var.project}-results-"
-  force_destroy = true
+# The load tester uploads its CSVs to an S3 bucket. The bucket is NOT a terraform resource:
+# in Learner Lab the AWS provider fails to read a bucket (s3:GetBucketObjectLockConfiguration
+# is denied), so scripts/aws-experiments.sh creates it with the AWS CLI.
+locals {
+  results_bucket = "${var.project}-results-${data.aws_caller_identity.me.account_id}"
 }
